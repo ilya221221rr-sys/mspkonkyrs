@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSP69 КОНКУРС — розыгрыш Twitch</title>
+<meta name="description" content="Колесо фортуны для розыгрыша на Twitch-канале msp69: живой чат, участники по ключевому слову, реролл.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎡</text></svg>">
+<style>
+  :root{
+    --bg:#0a0a13; --panel:#141422; --panel2:#1a1a2c; --border:#2b2b44;
+    --text:#f2f2f8; --muted:#9a9ab0; --purple:#9146ff; --purple2:#772ce8;
+    --pink:#ff5da2; --green:#2ee6a8; --amber:#ffb020; --red:#ff5470;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(145,70,255,.28), transparent 60%),
+      radial-gradient(800px 500px at 90% 0%, rgba(255,93,162,.14), transparent 55%),
+      var(--bg);
+    min-height:100vh;
+  }
+  a{color:#b78cff}
+  button{font-family:inherit; cursor:pointer}
+  input{font-family:inherit}
+  :focus-visible{outline:2px solid var(--pink); outline-offset:2px}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    border:1px solid var(--border); background:var(--panel2); color:var(--text);
+    padding:9px 16px; border-radius:11px; font-weight:700; font-size:14px;
+    text-decoration:none; display:inline-flex; align-items:center; gap:7px; justify-content:center;
+    transition:transform .08s ease, filter .15s ease, background .15s ease;
+  }
+  .btn:hover{filter:brightness(1.18)}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn:disabled{opacity:.45; cursor:not-allowed; filter:none}
+  .btn.primary{background:linear-gradient(135deg,var(--purple),var(--purple2)); border-color:transparent; box-shadow:0 6px 22px rgba(145,70,255,.45)}
+  .btn.accent{background:linear-gradient(135deg,#ff5da2,#ff8a3d); border-color:transparent; box-shadow:0 6px 22px rgba(255,93,162,.35)}
+  .btn.ghost{background:transparent}
+  .btn.danger{background:linear-gradient(135deg,#e0264b,#b3122f); border-color:transparent}
+  .btn.danger-outline{background:transparent; border-color:#7a2438; color:#ff8296}
+  .btn.warnbtn{background:linear-gradient(135deg,#b97a06,#8f5c04); border-color:transparent}
+  .btn.big{font-size:19px; padding:16px 26px; border-radius:14px; letter-spacing:.4px}
+  .btn.small{padding:7px 12px; font-size:13px; border-radius:9px}
+  .btn.active-toggle{background:var(--purple); border-color:transparent}
+  .big-block{width:100%; margin-top:14px}
+
+  /* ---------- Login ---------- */
+  #loginScreen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px}
+  .login-card{
+    width:min(440px,100%); background:linear-gradient(180deg,#171728,#111120);
+    border:1px solid var(--border); border-radius:24px; padding:38px 34px 30px;
+    text-align:center; box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(145,70,255,.08);
+  }
+  .login-wheel{
+    width:104px; height:104px; margin:0 auto 18px; border-radius:50%; position:relative;
+    background:conic-gradient(var(--purple) 0 45deg,#ff5da2 45deg 90deg,#ffb020 90deg 135deg,#2ee6a8 135deg 180deg,#00c2ff 180deg 225deg,#9146ff 225deg 270deg,#ff8a3d 270deg 315deg,#ff5da2 315deg 360deg);
+    animation:slowspin 10s linear infinite;
+    box-shadow:0 0 0 6px #0d0d18, 0 0 44px rgba(145,70,255,.55);
+  }
+  .login-wheel::after{
+    content:"MSP69"; position:absolute; inset:32px; border-radius:50%; background:#0d0d18;
+    display:flex; align-items:center; justify-content:center; font-weight:900; font-size:13px; letter-spacing:.5px;
+    border:2px solid rgba(255,255,255,.25);
+  }
+  @keyframes slowspin{to{transform:rotate(360deg)}}
+  .login-card h1{margin:0; font-size:34px; letter-spacing:1px}
+  .login-card h1 span{color:var(--purple)}
+  .login-card .sub{color:var(--muted); margin:8px 0 24px; font-size:15px; line-height:1.45}
+  .login-card label{display:block; text-align:left; font-size:13px; color:var(--muted); font-weight:700; margin-bottom:7px}
+  .login-card input{
+    width:100%; padding:14px 16px; font-size:17px; border-radius:12px; margin-bottom:12px;
+    background:#0c0c16; border:1px solid var(--border); color:var(--text);
+  }
+  .login-card .btn{width:100%; padding:14px; font-size:16px}
+  .login-error{color:#ff8296; font-weight:700; margin:12px 0 0; font-size:14px}
+  .shake{animation:shake .35s ease}
+  @keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+  .login-note{color:var(--muted); font-size:13px; margin:20px 0 0; line-height:1.5}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:40; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:12px 20px; background:rgba(10,10,19,.86); backdrop-filter:blur(10px); border-bottom:1px solid var(--border);
+  }
+  .brand{display:flex; align-items:center; gap:12px}
+  .brand .logo{font-size:34px; filter:drop-shadow(0 0 12px rgba(145,70,255,.7))}
+  .brand strong{display:block; font-size:19px; letter-spacing:.6px}
+  .brand small{color:var(--muted); font-size:12.5px}
+  .top-actions{display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+  .pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; border:1px solid var(--border); background:var(--panel); font-size:13px; font-weight:700}
+  .pill .dot{width:9px; height:9px; border-radius:50%; background:#777; flex:none}
+  .pill.on .dot{background:var(--green); box-shadow:0 0 10px var(--green)}
+  .pill.connecting .dot{background:var(--amber); box-shadow:0 0 10px var(--amber); animation:pulse 1s infinite}
+  .pill.error .dot{background:var(--red); box-shadow:0 0 10px var(--red)}
+  @keyframes pulse{50%{opacity:.3}}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:16px 20px 0; max-width:1700px; margin:0 auto}
+  .stat{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px 18px}
+  .stat .num{font-size:28px; font-weight:900; line-height:1}
+  .stat .lbl{color:var(--muted); font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; margin-top:5px}
+  .stat .num.purple{color:#b78cff}.stat .num.pink{color:var(--pink)}.stat .num.green{color:var(--green)}
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display:grid; grid-template-columns:390px minmax(0,1fr) 390px; gap:16px;
+    padding:16px 20px 8px; max-width:1700px; margin:0 auto; align-items:start;
+  }
+  .panel{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--border); border-radius:var(--radius); padding:18px}
+  .panel-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap}
+  .panel-head h2{margin:0; font-size:19px}
+  .muted{color:var(--muted); font-size:13px; line-height:1.5}
+  .badge{background:var(--purple); color:#fff; border-radius:999px; padding:1px 9px; font-size:13px; vertical-align:2px}
+  .pool-pill{font-size:12.5px; font-weight:900; padding:5px 12px; border-radius:999px; background:rgba(46,230,168,.15); color:var(--green); border:1px solid rgba(46,230,168,.4)}
+  .pool-pill.closed{background:rgba(255,84,112,.13); color:#ff8296; border-color:rgba(255,84,112,.45)}
+  hr.sep{border:none; border-top:1px solid var(--border); margin:18px 0}
+  .row{display:flex; gap:9px; align-items:center}
+  .row.wrap{flex-wrap:wrap}
+  .field{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 4px; text-align:left}
+  .field input{
+    flex:1; min-width:0; padding:11px 13px; border-radius:10px; background:#0c0c16;
+    border:1px solid var(--border); color:var(--text); font-size:15px; font-weight:600;
+  }
+  .switch-row{display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600; cursor:pointer; margin:10px 0}
+  .switch-row input{width:18px; height:18px; accent-color:var(--purple)}
+
+  /* ---------- Chat ---------- */
+  .conn-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px}
+  .tabs{display:flex; gap:6px; margin-bottom:10px}
+  .tabs button{flex:1; padding:9px; border-radius:10px; border:1px solid var(--border); background:#0f0f1c; color:var(--muted); font-weight:800; font-size:13.5px}
+  .tabs button.active{background:var(--purple); color:#fff; border-color:transparent}
+  .chat-feed{
+    height:430px; overflow-y:auto; background:#0b0b15; border:1px solid var(--border);
+    border-radius:12px; padding:10px 12px; font-size:13.5px; line-height:1.45;
+    display:flex; flex-direction:column; gap:3px;
+  }
+  .chat-msg{padding:3px 8px; border-radius:8px; word-break:break-word; border-left:3px solid transparent}
+  .chat-msg:hover{background:rgba(255,255,255,.04)}
+  .chat-msg.joined{border-left-color:var(--green); background:rgba(46,230,168,.07)}
+  .chat-msg.blocked{border-left-color:var(--amber)}
+  .chat-msg.system{color:var(--muted); font-style:italic}
+  .chat-msg .time{color:#5d5d75; font-size:11px; margin-right:6px; font-variant-numeric:tabular-nums}
+  .chat-msg .uname{font-weight:800; margin-right:2px}
+  .chat-msg .utext{color:#dcdce8}
+  .mini-badge{display:inline-block; font-size:10px; font-weight:900; padding:1px 5px; border-radius:5px; margin-right:4px; vertical-align:1px; background:#33334d; color:#fff}
+  .mini-badge.join{background:rgba(46,230,168,.25); color:var(--green)}
+  .mini-badge.closed{background:rgba(255,176,32,.22); color:var(--amber)}
+  #embedWrap iframe{width:100%; height:430px; border:1px solid var(--border); border-radius:12px; background:#000}
+  .demo-box{margin-top:14px; border:1px dashed #4a3a6e; border-radius:12px; padding:12px 14px; background:rgba(145,70,255,.06)}
+  .demo-sim{display:flex; gap:7px; margin-top:9px; flex-wrap:wrap}
+  .demo-sim input{flex:1; min-width:100px; padding:9px 11px; border-radius:9px; background:#0c0c16; border:1px solid var(--border); color:var(--text); font-size:13.5px}
+
+  /* ---------- Wheel ---------- */
+  .wheel-panel{text-align:center}
+  .wheel-wrap{position:relative; width:min(540px,92%); margin:8px auto 4px}
+  .wheel-wrap canvas{width:100%; height:auto; display:block; filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+  .pointer{
+    position:absolute; top:-4px; left:50%; transform:translateX(-50%); z-index:3;
+    width:0; height:0; border-left:17px solid transparent; border-right:17px solid transparent; border-top:30px solid #fff;
+    filter:drop-shadow(0 3px 5px rgba(0,0,0,.6));
+  }
+  .hub{
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:2;
+    width:112px; height:112px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#2c2c48,#12121f);
+    border:3px solid rgba(255,255,255,.85); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow:0 0 0 6px rgba(0,0,0,.35), 0 10px 26px rgba(0,0,0,.5); pointer-events:none;
+  }
+  .hub span{font-weight:900; font-size:21px; letter-spacing:.5px}
+  .hub small{color:var(--pink); font-weight:800; font-size:10.5px; letter-spacing:2px; text-transform:uppercase}
+  .wheel-controls{display:flex; flex-direction:column; gap:10px; align-items:stretch; margin-top:14px}
+  .wheel-controls .row{justify-content:center}
+  .last-winner{
+    border:1px solid var(--border); background:#0f0f1c; border-radius:12px; padding:12px 16px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; text-align:left; flex-wrap:wrap;
+  }
+  .last-winner .lw-name{font-size:19px; font-weight:900}
+  .last-winner .lw-meta{color:var(--muted); font-size:12.5px}
+  .settings{text-align:left; margin-top:16px; border-top:1px solid var(--border); padding-top:6px}
+  .settings label.rng{display:block; font-size:13.5px; font-weight:700; color:var(--muted); margin:12px 0 4px}
+  .settings input[type=range]{width:100%; accent-color:var(--purple)}
+  .howto{text-align:left; margin-top:14px; border:1px solid var(--border); border-radius:12px; padding:10px 14px; background:#0f0f1c}
+  .howto summary{cursor:pointer; font-weight:800; font-size:14px}
+  .howto ol{color:var(--muted); font-size:13.5px; line-height:1.65; margin:10px 0 4px; padding-left:20px}
+  .howto b{color:var(--text)}
+
+  /* ---------- Participants ---------- */
+  .participants{display:flex; flex-direction:column; gap:7px; max-height:340px; overflow-y:auto; margin-top:10px; padding-right:2px}
+  .empty-box{border:1.5px dashed #3a3a55; border-radius:12px; padding:22px 16px; text-align:center; color:var(--muted); font-size:14px; line-height:1.55}
+  .participant{
+    display:flex; align-items:center; gap:11px; background:#0f0f1c; border:1px solid var(--border);
+    border-radius:12px; padding:9px 12px;
+  }
+  .participant.is-winner{border-color:var(--amber); background:rgba(255,176,32,.08); box-shadow:inset 0 0 0 1px rgba(255,176,32,.35)}
+  .avatar{
+    width:38px; height:38px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-weight:900; font-size:16px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+  .participant .info{flex:1; min-width:0; text-align:left}
+  .participant .p-name{font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .participant .p-meta{color:var(--muted); font-size:12px}
+  .remove-btn{
+    flex:none; width:30px; height:30px; border-radius:9px; border:1px solid var(--border);
+    background:transparent; color:#ff8296; font-size:15px; font-weight:900;
+  }
+  .remove-btn:hover{background:rgba(255,84,112,.15)}
+  .winner-chip{font-size:11px; font-weight:900; color:#0c0c16; background:var(--amber); border-radius:6px; padding:2px 6px; flex:none}
+  .winners-list{display:flex; flex-direction:column; gap:7px; margin-top:10px; max-height:220px; overflow-y:auto}
+  .winner-row{display:flex; align-items:center; gap:10px; background:#0f0f1c; border:1px solid var(--border); border-radius:11px; padding:8px 12px; font-size:14px}
+  .winner-row .w-num{font-weight:900; color:var(--muted)}
+  .winner-row .w-name{font-weight:800; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .winner-row .w-time{color:var(--muted); font-size:12px}
+  .status-win{color:var(--green); font-weight:900; font-size:12px}
+  .status-reroll{color:#8a8aa0; font-weight:900; font-size:12px; text-decoration:line-through}
+  footer{max-width:1700px; margin:0 auto; padding:14px 20px 26px; color:#62627a; font-size:12.5px; text-align:center; line-height:1.6}
+
+  /* ---------- Modal / toast / confetti ---------- */
+  #winnerModal{
+    position:fixed; inset:0; z-index:100; background:rgba(5,5,10,.78); backdrop-filter:blur(5px);
+    display:flex; align-items:center; justify-content:center; padding:18px;
+  }
+  .modal-card{
+    background:linear-gradient(180deg,#1d1d33,#131322); border:2px solid var(--amber); border-radius:24px;
+    padding:36px 34px; text-align:center; width:min(520px,100%);
+    box-shadow:0 0 70px rgba(255,176,32,.35), 0 30px 80px rgba(0,0,0,.7);
+    animation:pop .35s cubic-bezier(.2,1.6,.4,1);
+  }
+  @keyframes pop{from{transform:scale(.7); opacity:0}}
+  .modal-card .modal-emoji{font-size:58px}
+  .modal-card p{color:var(--muted); font-weight:800; letter-spacing:1.5px; text-transform:uppercase; font-size:13px; margin:8px 0 2px}
+  .modal-card h2{margin:2px 0 6px; font-size:44px; word-break:break-word; color:#fff; text-shadow:0 0 30px rgba(145,70,255,.8)}
+  .modal-card .meta{color:var(--muted); font-size:14px; margin-bottom:22px}
+  .modal-actions{display:flex; flex-direction:column; gap:9px}
+  .modal-actions .btn{padding:13px; font-size:15px}
+  #confettiCanvas{position:fixed; inset:0; z-index:90; pointer-events:none}
+  #toasts{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:120; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:min(520px,92vw)}
+  .toast{background:#1d1d33; border:1px solid var(--border); border-left:4px solid var(--purple); color:var(--text); padding:12px 18px; border-radius:12px; font-weight:700; font-size:14px; box-shadow:0 14px 40px rgba(0,0,0,.55); animation:toastin .25s ease; text-align:center}
+  .toast.ok{border-left-color:var(--green)}
+  .toast.err{border-left-color:var(--red)}
+  @keyframes toastin{from{transform:translateY(14px); opacity:0}}
+
+  @media (max-width:1300px){
+    .layout{grid-template-columns:340px minmax(0,1fr)}
+    .participants-panel{grid-column:1 / -1}
+    .wheel-panel{order:-1; grid-column:1 / -1}
+    .chat-feed{height:360px}
+  }
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr}
+    .wheel-panel{order:-1}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .hub{width:88px; height:88px}
+    .hub span{font-size:17px}
+    .modal-card h2{font-size:34px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="loginScreen">
+  <div class="login-card" id="loginCard">
+    <div class="login-wheel" aria-hidden="true"></div>
+    <h1>MSP69 <span>КОНКУРС</span></h1>
+    <p class="sub">Колесо фортуны для розыгрышей на Twitch.<br>Вход — только для организатора.</p>
+    <form id="loginForm" autocomplete="on">
+      <label for="pwdInput">Пароль</label>
+      <input type="password" id="pwdInput" placeholder="Введите пароль" autocomplete="current-password">
+      <button type="submit" class="btn primary">Войти в розыгрыш</button>
+      <p class="login-error" id="loginError" hidden>❌ Неверный пароль. Попробуйте ещё раз.</p>
+    </form>
+    <p class="login-note">Канал: <a href="https://www.twitch.tv/msp69" target="_blank" rel="noopener"><b>msp69</b></a><br>
+    Зрители участвуют, написав в чат слово (по умолчанию <b>!нож</b>).</p>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎡</div>
+      <div>
+        <strong>MSP69 КОНКУРС</strong>
+        <small>розыгрыш для twitch.tv/msp69</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="connStatus"><i class="dot"></i><span id="connText">Чат не подключён</span></span>
+      <a class="btn ghost small" href="https://www.twitch.tv/msp69" target="_blank" rel="noopener">↗ Открыть канал</a>
+      <button class="btn ghost small" id="logoutBtn" title="Выйти (закрыть доступ к панели)">🔒 Выйти</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="num purple" id="statCount">0</div><div class="lbl">Участников</div></div>
+    <div class="stat"><div class="num" id="statMessages">0</div><div class="lbl">Сообщений в чате</div></div>
+    <div class="stat"><div class="num green" id="statWinners">0</div><div class="lbl">Победителей</div></div>
+    <div class="stat"><div class="num pink" id="statKeyword">!нож</div><div class="lbl">Слово для участия</div></div>
+  </section>
+
+  <main class="layout">
+
+    <!-- ===== CHAT ===== -->
+    <section class="panel" aria-label="Чат">
+      <div class="panel-head">
+        <h2>💬 Чат</h2>
+        <div class="row">
+          <button class="btn ghost small active-toggle" id="scrollLockBtn" title="Автоматически прокручивать чат вниз">Автоскролл</button>
+          <button class="btn ghost small" id="clearChatBtn" title="Очистить ленту чата">Очистить</button>
+        </div>
+      </div>
+      <div class="conn-row">
+        <button class="btn primary small" id="connectBtn">▶ Слушать чат msp69</button>
+        <button class="btn ghost small" id="disconnectBtn" disabled>Отключить</button>
+      </div>
+      <p class="muted" id="connHint" style="margin:0 0 10px">Браузер подключится к чату Twitch и будет ловить слово участия в реальном времени.</p>
+
+      <div class="tabs">
+        <button id="tabFeedBtn" class="active">Лента чата</button>
+        <button id="tabEmbedBtn">Чат на Twitch</button>
+      </div>
+      <div id="chatFeed" class="chat-feed" aria-live="polite"></div>
+      <div id="embedWrap" hidden>
+        <iframe id="twitchEmbed" title="Чат Twitch канала msp69" allowfullscreen loading="lazy"></iframe>
+        <p class="muted">Это официальный чат Twitch. Здесь сообщения видны, но в розыгрыш они попадут через вкладку «Лента чата» — она читает тот же чат.</p>
+      </div>
+
+      <div class="demo-box">
+        <label class="switch-row" style="margin:0">
+          <input type="checkbox" id="demoToggle">
+          Демо-чат: симуляция зрителей для проверки
+        </label>
+        <div id="demoControls" hidden>
+          <div class="row wrap" style="margin-top:10px">
+            <button class="btn small" id="demoJoinBtn">+ Зритель со словом участия</button>
+            <button class="btn small" id="demoFillBtn">Заполнить 8 участниками</button>
+          </div>
+          <div class="demo-sim">
+            <input id="simNick" placeholder="Ник зрителя" maxlength="30">
+            <input id="simMsg" placeholder="Сообщение, например: !нож" maxlength="300">
+            <button class="btn small" id="simSendBtn">В ленту</button>
+          </div>
+          <p class="muted" style="margin:9px 0 0">В демо всё работает как в настоящем чате: написал слово — попал на колесо. Удобно проверять перед стримом и когда канал офлайн.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== WHEEL ===== -->
+    <section class="panel wheel-panel" aria-label="Колесо фортуны">
+      <div class="panel-head" style="justify-content:center; gap:14px">
+        <h2>🎡 Колесо фортуны</h2>
+        <span class="pool-pill" id="poolState">Набор открыт</span>
+      </div>
+      <p class="muted" style="margin:0">Зритель пишет в чат <b id="hintKeyword" style="color:var(--green)">!нож</b> — и попадает на колесо. Пробел — крутить.</p>
+
+      <div class="wheel-wrap">
+        <div class="pointer" aria-hidden="true"></div>
+        <canvas id="wheel" width="1120" height="1120" aria-label="Колесо участников"></canvas>
+        <div class="hub"><span>MSP69</span><small>konkyrs</small></div>
+      </div>
+
+      <div class="wheel-controls">
+        <button class="btn primary big" id="spinBtn">🎡 КРУТИТЬ КОЛЕСО</button>
+        <div class="row wrap">
+          <button class="btn accent" id="rerollBtn" title="Крутить ещё раз. При включённом тумблере ниже прошлый победитель не сможет выиграть снова">↻ Реролл</button>
+          <button class="btn ghost small" id="removeWinnerBtn" title="Убрать последнего победителя из списка участников">Убрать победителя из списка</button>
+        </div>
+        <div class="last-winner" id="lastWinnerCard">
+          <div>
+            <div class="lw-name">Пока никто не выиграл</div>
+            <div class="lw-meta">Наберите участников в чате и нажмите «Крутить колесо».</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings">
+        <label class="rng">Длительность вращения: <span id="durVal" style="color:var(--text)">7 сек</span>
+          <input type="range" id="spinDur" min="4" max="11" step="1" value="7">
+        </label>
+        <label class="switch-row"><input type="checkbox" id="soundToggle" checked> Звук колеса и победы</label>
+        <label class="switch-row"><input type="checkbox" id="excludePrevToggle" checked> При реролле исключать прошлого победителя</label>
+      </div>
+
+      <details class="howto">
+        <summary>Как провести розыгрыш — пошагово</summary>
+        <ol>
+          <li><b>Откройте стрим</b> на канале msp69 и эту страницу в браузере.</li>
+          <li>Нажмите <b>«Слушать чат msp69»</b> — панель начнёт читать чат. Или включите демо-чат для проверки.</li>
+          <li>Скажите зрителям написать в чат слово <b id="howtoKeyword">!нож</b>. Они автоматически появятся в списке «Участники» и на колесе.</li>
+          <li>Нажмите <b>«Крутить колесо»</b>. У кого стрелка остановится — тот и выиграл.</li>
+          <li>Победитель не в сети или AFK? Нажмите <b>«Реролл»</b> — колесо крутится снова без него. Можно также убрать его из списка кнопкой рядом.</li>
+          <li>Когда розыгрыш окончен — <b>«Новый розыгрыш»</b> в колонке участников сбросит всё для следующего приза.</li>
+        </ol>
+      </details>
+    </section>
+
+    <!-- ===== PARTICIPANTS ===== -->
+    <section class="panel participants-panel" aria-label="Участники">
+      <div class="panel-head">
+        <h2>👥 Участники <span class="badge" id="partCountBadge">0</span></h2>
+        <button class="btn warnbtn small" id="togglePoolBtn">Закрыть набор</button>
+      </div>
+
+      <label class="field">Слово для участия в чате
+        <div class="row" style="margin-top:7px">
+          <input id="keywordInput" value="!нож" maxlength="60" spellcheck="false">
+          <button class="btn small" id="applyKeywordBtn">Применить</button>
+        </div>
+        <small style="font-weight:400">Можно несколько слов через запятую. Написал слово в чат — попал в розыгрыш. Регистр букв не важен.</small>
+      </label>
+
+      <label class="field">Добавить участника вручную
+        <div class="row" style="margin-top:7px">
+          <input id="manualNick" placeholder="Ник зрителя, например viewer_nick" maxlength="40" spellcheck="false">
+          <button class="btn small" id="manualAddBtn">Добавить</button>
+        </div>
+      </label>
+
+      <div id="participantsList" class="participants"></div>
+
+      <div class="row wrap" style="margin-top:12px">
+        <button class="btn ghost small" id="copyListBtn">📋 Копировать ники</button>
+        <button class="btn ghost small" id="downloadListBtn">⬇ Скачать список</button>
+        <button class="btn danger-outline small" id="clearParticipantsBtn">Очистить список</button>
+      </div>
+
+      <hr class="sep">
+      <div class="panel-head" style="margin-bottom:2px">
+        <h2 style="font-size:16px">🏆 История победителей</h2>
+        <button class="btn ghost small" id="clearHistoryBtn">Очистить</button>
+      </div>
+      <div id="winnersList" class="winners-list"></div>
+
+      <button class="btn danger big-block" id="newGiveawayBtn">Новый розыгрыш (сбросить всё)</button>
+      <p class="muted" style="text-align:center; margin:9px 0 0">Сбрасывает участников и историю. Настройки и слово участия сохранятся.</p>
+    </section>
+  </main>
+
+  <footer>
+    Участники, история и настройки автоматически сохраняются в этом браузере (localStorage) — если страница случайно обновится во время стрима, список не пропадёт.<br>
+    Чат читается напрямую из браузера (IRC Twitch), сервера не требуется. Страница должна быть открыта, пока идёт набор.
+  </footer>
+</div>
+
+<!-- ================= WINNER MODAL ================= -->
+<div id="winnerModal" hidden role="dialog" aria-modal="true" aria-label="Победитель розыгрыша">
+  <div class="modal-card">
+    <div class="modal-emoji">🎉</div>
+    <p>Победитель розыгрыша</p>
+    <h2 id="winnerNick">—</h2>
+    <div class="meta" id="winnerMeta"></div>
+    <div class="modal-actions">
+      <button class="btn primary" id="acceptWinnerBtn">✅ Принять победителя</button>
+      <button class="btn accent" id="modalRerollBtn">↻ Реролл — крутить ещё раз без него</button>
+      <button class="btn ghost" id="modalRemoveRerollBtn">Убрать его из участников и сделать реролл</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confettiCanvas" hidden></canvas>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   MSP69 КОНКУРС — розыгрыш для Twitch-канала msp69
+   Вход по паролю (только клиентская проверка для своей панели).
+   Чат читается из браузера по WebSocket IRC Twitch (анонимно,
+   justinfan), поэтому GitHub Pages без бэкенда хватает.
+   ============================================================ */
+const ACCESS_PASSWORD = "301080Kuk";
+const CHANNEL = "msp69";
+const LS = { parts:"msp69_parts_v1", keywords:"msp69_keywords_v1", history:"msp69_history_v1", settings:"msp69_settings_v1" };
+
+const PALETTE = ["#9146FF","#FF5DA2","#FF8A3D","#FFD166","#2EE6A8","#00C2FF","#5DA2FF","#B967FF",
+                 "#FF6B6B","#4ECDC4","#95E12B","#F72585","#4361EE","#00BBF9","#FFBE0B","#FB5607","#3A86FF","#9B5DE5"];
+const DEMO_PERSONAS = [
+  ["КотБарсик","kotbarsik"],["xX_sniper_Xx","xx_sniper_xx"],["МашаИграет","mashaignaet"],
+  ["dark_wolf99","dark_wolf99"],["Pasha071","pasha071"],["neko_chan","neko_chan"],
+  ["ГошаТВ","goshatv"],["lucky_frog","lucky_frog"],["Кирилл_2010","kirill_2010"],
+  ["vlad_pro","vlad_pro"],["АняКотик","anyakotik"],["StreamFan228","streamfan228"],
+  ["морковка","morkovka"],["TwitchViewer","twitchviewer"],["ЖеняИграет","zhenyaigraet"]
+];
+const DEMO_PHRASES = ["го го го!","красава!","погнали 🔥","надеюсь выиграю","привет всем!","хай-хай",
+  "уже написал! а вы?","рулетка топ","это мой шанс","давай нож!","я первый!","ждём колесо 🎡",
+  "лучший стрим","так держать","у меня получится","иии... крути!"];
+
+/* ---------------- State ---------------- */
+let participants = [];      // {login, display, color, joinedAt, messages}
+let history = [];           // {login, display, color, time, status:'win'|'rerolled'}
+let keywords = ["!нож"];    // слова участия (оригинальный вид)
+let poolOpen = true;
+let lastWinner = null;      // {login, display, color, time}
+let pendingWinner = null;   // победитель, ещё открытый в модалке
+let totalMessages = 0;
+let storedMessages = [];    // последние сообщения — для перескана при смене слова
+let wheelRotation = -Math.PI / 2;
+let spinning = false;
+let autoscroll = true;
+let audioCtx = null;
+let lastTickAt = 0;
+
+/* ---------------- DOM ---------------- */
+const $ = id => document.getElementById(id);
+const els = {};
+["loginScreen","loginCard","loginForm","pwdInput","loginError","app","connStatus","connText","logoutBtn",
+ "statCount","statMessages","statWinners","statKeyword","connectBtn","disconnectBtn","connHint",
+ "tabFeedBtn","tabEmbedBtn","chatFeed","embedWrap","twitchEmbed","scrollLockBtn","clearChatBtn",
+ "demoToggle","demoControls","demoJoinBtn","demoFillBtn","simNick","simMsg","simSendBtn",
+ "wheel","spinBtn","rerollBtn","removeWinnerBtn","lastWinnerCard","poolState","hintKeyword","howtoKeyword",
+ "spinDur","durVal","soundToggle","excludePrevToggle","togglePoolBtn","keywordInput","applyKeywordBtn",
+ "manualNick","manualAddBtn","participantsList","partCountBadge","copyListBtn","downloadListBtn",
+ "clearParticipantsBtn","winnersList","clearHistoryBtn","newGiveawayBtn",
+ "winnerModal","winnerNick","winnerMeta","acceptWinnerBtn","modalRerollBtn","modalRemoveRerollBtn",
+ "confettiCanvas","toasts"].forEach(id => els[id] = $(id));
+
+/* ---------------- Helpers ---------------- */
+function hashCode(str){ let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); }
+function colorFor(login){ return PALETTE[hashCode(login.toLowerCase()) % PALETTE.length]; }
+function validColorTags(c){ return /^#[0-9a-fA-F]{6}$/.test(c || "") ? c : null; }
+function fmtTime(ts){ return new Date(ts).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"}); }
+function fmtTimeShort(ts){ return new Date(ts).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}); }
+function normalizeLogin(raw){
+  return (raw || "").trim().replace(/^@/, "").toLowerCase().replace(/\s+/g, "_");
+}
+function toast(msg, type){
+  const t = document.createElement("div");
+  t.className = "toast" + (type ? " " + type : "");
+  t.textContent = msg;
+  els.toasts.appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(() => t.remove(), 320); }, 3400);
+}
+function saveAll(){
+  try{
+    localStorage.setItem(LS.parts, JSON.stringify(participants));
+    localStorage.setItem(LS.history, JSON.stringify(history));
+    localStorage.setItem(LS.keywords, JSON.stringify(keywords));
+    localStorage.setItem(LS.settings, JSON.stringify({
+      poolOpen, duration: els.spinDur.value, sound: els.soundToggle.checked, excludePrev: els.excludePrevToggle.checked,
+      lastWinner
+    }));
+  }catch(e){ /* localStorage может быть недоступен — не критично */ }
+}
+function loadAll(){
+  try{
+    const p = JSON.parse(localStorage.getItem(LS.parts) || "[]");
+    if (Array.isArray(p)) participants = p;
+    const h = JSON.parse(localStorage.getItem(LS.history) || "[]");
+    if (Array.isArray(h)) history = h;
+    const k = JSON.parse(localStorage.getItem(LS.keywords) || "[]");
+    if (Array.isArray(k) && k.length) keywords = k;
+    const s = JSON.parse(localStorage.getItem(LS.settings) || "{}");
+    if (typeof s.poolOpen === "boolean") poolOpen = s.poolOpen;
+    if (s.duration) els.spinDur.value = s.duration;
+    if (typeof s.sound === "boolean") els.soundToggle.checked = s.sound;
+    if (typeof s.excludePrev === "boolean") els.excludePrevToggle.checked = s.excludePrev;
+    if (s.lastWinner) lastWinner = s.lastWinner;
+  }catch(e){ /* битые данные — стартуем с пустого состояния */ }
+}
+function keywordMatch(text){
+  const t = (text || "").toLowerCase();
+  return keywords.some(k => k && t.includes(k.toLowerCase()));
+}
+
+/* ---------------- Sound ---------------- */
+function ensureAudio(){
+  if (!els.soundToggle.checked) return null;
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function tickSound(){
+  const ctx = ensureAudio(); if (!ctx) return;
+  const now = performance.now();
+  if (now - lastTickAt < 28) return;
+  lastTickAt = now;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = "square"; o.frequency.value = 160 + Math.random() * 40;
+  g.gain.setValueAtTime(0.05, ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+  o.connect(g).connect(ctx.destination);
+  o.start(); o.stop(ctx.currentTime + 0.05);
+}
+function winSound(){
+  const ctx = ensureAudio(); if (!ctx) return;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.value = f;
+    const t0 = ctx.currentTime + i * 0.11;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+    o.connect(g).connect(ctx.destination);
+    o.start(t0); o.stop(t0 + 0.45);
+  });
+}
+
+/* ---------------- Rendering: stats / participants / history ---------------- */
+function updateStats(){
+  els.statCount.textContent = participants.length;
+  els.partCountBadge.textContent = participants.length;
+  els.statMessages.textContent = totalMessages;
+  els.statWinners.textContent = history.filter(h => h.status === "win").length;
+  const kw = keywords.join(", ") || "—";
+  els.statKeyword.textContent = kw;
+  els.hintKeyword.textContent = keywords[0] || "—";
+  els.howtoKeyword.textContent = keywords[0] || "—";
+}
+function updatePoolUI(){
+  els.poolState.textContent = poolOpen ? "Набор открыт" : "Набор закрыт";
+  els.poolState.classList.toggle("closed", !poolOpen);
+  els.togglePoolBtn.textContent = poolOpen ? "Закрыть набор" : "Открыть набор";
+}
+function renderParticipants(){
+  const wrap = els.participantsList;
+  wrap.textContent = "";
+  if (!participants.length){
+    const d = document.createElement("div");
+    d.className = "empty-box";
+    d.innerHTML = "Пока пусто.<br>Напишите <b style='color:var(--green)'>" + escapeHtml(keywords[0] || "!нож") +
+      "</b> в чат, включите демо-чат или добавьте участника вручную.";
+    wrap.appendChild(d);
+    return;
+  }
+  participants.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "participant" + (lastWinner && lastWinner.login === p.login ? " is-winner" : "");
+    row.dataset.login = p.login;
+
+    const av = document.createElement("div");
+    av.className = "avatar";
+    av.style.background = p.color || colorFor(p.login);
+    av.textContent = (p.display || p.login || "?").slice(0, 1).toUpperCase();
+
+    const info = document.createElement("div");
+    info.className = "info";
+    const name = document.createElement("div");
+    name.className = "p-name";
+    name.textContent = p.display || p.login;
+    const meta = document.createElement("div");
+    meta.className = "p-meta";
+    meta.textContent = "@" + p.login + " • " + fmtTimeShort(p.joinedAt) + " • 💬 ";
+    const cnt = document.createElement("span");
+    cnt.className = "p-count";
+    cnt.textContent = p.messages || 0;
+    meta.appendChild(cnt);
+    meta.append(" сообщ.");
+    info.append(name, meta);
+
+    row.appendChild(av);
+    row.appendChild(info);
+    if (lastWinner && lastWinner.login === p.login){
+      const chip = document.createElement("span");
+      chip.className = "winner-chip";
+      chip.textContent = "🏆 победитель";
+      row.appendChild(chip);
+    }
+    const del = document.createElement("button");
+    del.className = "remove-btn";
+    del.textContent = "✕";
+    del.title = "Убрать из участников";
+    del.addEventListener("click", () => removeParticipant(p.login, true));
+    row.appendChild(del);
+    wrap.appendChild(row);
+  });
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderHistory(){
+  const wrap = els.winnersList;
+  wrap.textContent = "";
+  if (!history.length){
+    const d = document.createElement("div");
+    d.className = "empty-box";
+    d.style.padding = "14px";
+    d.textContent = "Победителей ещё не было.";
+    wrap.appendChild(d);
+    return;
+  }
+  [...history].reverse().forEach((h, i) => {
+    const row = document.createElement("div");
+    row.className = "winner-row";
+    const num = document.createElement("span");
+    num.className = "w-num";
+    num.textContent = "#" + (history.length - i);
+    const dot = document.createElement("span");
+    dot.style.cssText = "width:12px;height:12px;border-radius:50%;flex:none;display:inline-block;background:" + (h.color || colorFor(h.login));
+    const nm = document.createElement("span");
+    nm.className = "w-name";
+    nm.textContent = h.display || h.login;
+    const tm = document.createElement("span");
+    tm.className = "w-time";
+    tm.textContent = fmtTimeShort(h.time);
+    const st = document.createElement("span");
+    st.className = h.status === "win" ? "status-win" : "status-reroll";
+    st.textContent = h.status === "win" ? "победа" : "реролл";
+    row.append(num, dot, nm, tm, st);
+    wrap.appendChild(row);
+  });
+}
+function renderLastWinner(){
+  const card = els.lastWinnerCard;
+  card.textContent = "";
+  const left = document.createElement("div");
+  if (!lastWinner){
+    const n = document.createElement("div");
+    n.className = "lw-name"; n.textContent = "Пока никто не выиграл";
+    const m = document.createElement("div");
+    m.className = "lw-meta"; m.textContent = "Наберите участников в чате и нажмите «Крутить колесо».";
+    left.append(n, m);
+    card.appendChild(left);
+    return;
+  }
+  const n = document.createElement("div");
+  n.className = "lw-name";
+  n.textContent = "🏆 " + (lastWinner.display || lastWinner.login);
+  const m = document.createElement("div");
+  m.className = "lw-meta";
+  const stillIn = participants.some(p => p.login === lastWinner.login);
+  m.textContent = "выиграл в " + fmtTime(lastWinner.time) + (stillIn ? " • всё ещё в списке участников" : " • уже убран из списка");
+  left.append(n, m);
+  card.appendChild(left);
+}
+function refreshAll(){
+  updateStats();
+  updatePoolUI();
+  renderParticipants();
+  renderHistory();
+  renderLastWinner();
+  drawWheel();
+}
+
+/* ---------------- Participants logic ---------------- */
+function findParticipant(login){ return participants.find(p => p.login === login); }
+function addParticipant(display, login, color, joinedAt, msgCount){
+  login = normalizeLogin(login);
+  if (!login) return null;
+  const existing = findParticipant(login);
+  if (existing) return existing;
+  const p = {
+    login,
+    display: (display || login).trim() || login,
+    color: color || colorFor(login),
+    joinedAt: joinedAt || Date.now(),
+    messages: msgCount || 0
+  };
+  participants.push(p);
+  return p;
+}
+function removeParticipant(login, notify){
+  const before = participants.length;
+  participants = participants.filter(p => p.login !== login);
+  if (participants.length !== before){
+    const gone = lastWinner && lastWinner.login === login;
+    if (gone){ /* карточку победителя не стираем — имя уже в истории */ }
+    saveAll();
+    refreshAll();
+    if (notify) toast("Участник убран из списка.", "ok");
+    return true;
+  }
+  return false;
+}
+
+/* ---------------- Chat rendering & processing ---------------- */
+function addSystemMessage(text){
+  const row = document.createElement("div");
+  row.className = "chat-msg system";
+  const t = document.createElement("span"); t.className = "time"; t.textContent = fmtTime(Date.now());
+  const body = document.createElement("span"); body.textContent = text;
+  row.append(t, body);
+  appendChatRow(row);
+}
+function appendChatRow(row){
+  const feed = els.chatFeed;
+  feed.appendChild(row);
+  while (feed.children.length > 350) feed.removeChild(feed.firstChild);
+  if (autoscroll) feed.scrollTop = feed.scrollHeight;
+}
+function renderChatMessage(msg, flags){
+  const row = document.createElement("div");
+  row.className = "chat-msg" + (flags.matched && (flags.joinedNow || flags.wasParticipant) ? " joined" : "") +
+    (flags.matched && !flags.joinedNow && !flags.wasParticipant && !poolOpen ? " blocked" : "");
+
+  const t = document.createElement("span");
+  t.className = "time"; t.textContent = fmtTime(msg.time);
+  row.appendChild(t);
+
+  const badges = [];
+  if (msg.broadcaster) badges.push(["👑", "Ведущий канала"]);
+  else if (msg.mod) badges.push(["🛡️", "Модератор"]);
+  if (msg.subscriber) badges.push(["⭐", "Подписчик"]);
+  badges.forEach(([icon, title]) => {
+    const b = document.createElement("span");
+    b.className = "mini-badge"; b.textContent = icon; b.title = title;
+    row.appendChild(b);
+  });
+
+  const name = document.createElement("span");
+  name.className = "uname";
+  name.style.color = validColorTags(msg.color) || colorFor(msg.login);
+  name.textContent = msg.display || msg.login;
+  row.appendChild(name);
+
+  const text = document.createElement("span");
+  text.className = "utext";
+  text.textContent = ": " + msg.text;
+  row.appendChild(text);
+
+  if (flags.joinedNow){
+    const b = document.createElement("span");
+    b.className = "mini-badge join"; b.textContent = "участник ✓";
+    b.style.marginLeft = "7px";
+    row.appendChild(b);
+  } else if (flags.matched && !poolOpen){
+    const b = document.createElement("span");
+    b.className = "mini-badge closed"; b.textContent = "набор закрыт";
+    b.style.marginLeft = "7px";
+    row.appendChild(b);
+  }
+  appendChatRow(row);
+}
+
+/* Главное: сообщение пришло — показать его и, если есть ключевое слово, записать в участники */
+function processChatMessage(msg){
+  msg.login = normalizeLogin(msg.login);
+  if (!msg.login) msg.login = "unknown";
+  msg.time = msg.time || Date.now();
+  totalMessages++;
+  storedMessages.push(msg);
+  if (storedMessages.length > 600) storedMessages.shift();
+
+  const existing = findParticipant(msg.login);
+  const matched = keywordMatch(msg.text);
+  let joinedNow = false;
+
+  if (existing){
+    existing.messages++;
+    document.querySelectorAll(".participant").forEach(row => {
+      if (row.dataset.login === existing.login){
+        const c = row.querySelector(".p-count");
+        if (c) c.textContent = existing.messages;
+      }
+    });
+  } else if (matched && poolOpen){
+    addParticipant(msg.display, msg.login, validColorTags(msg.color), msg.time, 1);
+    joinedNow = true;
+    saveAll();
+  }
+
+  renderChatMessage(msg, { matched, joinedNow, wasParticipant: !!existing });
+  updateStats();
+
+  if (joinedNow){
+    renderParticipants();
+    drawWheel();
+    addSystemMessage("🎉 " + (msg.display || msg.login) + " вступил в розыгрыш!");
+  }
+}
+
+/* ---------------- Wheel ---------------- */
+const wheelCtx = els.wheel.getContext("2d");
+function truncate(s, max){ s = String(s || ""); return s.length > max ? s.slice(0, max - 1) + "…" : s; }
+function drawWheel(){
+  const ctx = wheelCtx, W = els.wheel.width, cx = W / 2, cy = W / 2, R = W / 2 - 14;
+  ctx.clearRect(0, 0, W, W);
+  const list = participants;
+  const n = list.length;
+
+  // внешняя подложка
+  ctx.beginPath(); ctx.arc(cx, cy, R + 12, 0, Math.PI * 2);
+  ctx.fillStyle = "#191926"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.stroke();
+
+  if (n === 0){
+    const segs = 10, seg = Math.PI * 2 / segs;
+    for (let i = 0; i < segs; i++){
+      const a0 = wheelRotation + i * seg, a1 = a0 + seg;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+      ctx.fillStyle = i % 2 ? "#232334" : "#1b1b28"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,.35)";
+    ctx.font = "900 44px system-ui, sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("НЕТ УЧАСТНИКОВ", cx, cy - R * 0.62);
+    ctx.restore();
+    return;
+  }
+
+  const seg = Math.PI * 2 / n;
+  const fontSize = n <= 6 ? 46 : n <= 12 ? 36 : n <= 24 ? 28 : n <= 45 ? 21 : 16;
+  const maxChars = n <= 12 ? 16 : n <= 24 ? 14 : 11;
+
+  for (let i = 0; i < n; i++){
+    const a0 = wheelRotation + i * seg, a1 = a0 + seg, mid = (a0 + a1) / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a1); ctx.closePath();
+    ctx.fillStyle = list[i].color || PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(mid);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 " + fontSize + "px system-ui, 'Segoe UI', sans-serif";
+    ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 6;
+    ctx.fillStyle = "#fff";
+    ctx.fillText(truncate(list[i].display || list[i].login, maxChars), R - 22, 0);
+    ctx.restore();
+  }
+
+  // точки на ободе между сегментами
+  ctx.fillStyle = "rgba(255,255,255,.9)";
+  for (let i = 0; i < n; i++){
+    const a = wheelRotation + i * seg;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4), 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function spin(excludeLogins){
+  if (spinning) return;
+  const exclude = new Set((excludeLogins || []).map(normalizeLogin));
+  const eligible = participants.filter(p => !exclude.has(p.login));
+  if (!participants.length){ toast("Сначала наберите участников: напишите " + (keywords[0] || "!нож") + " в чат или включите демо.", "err"); return; }
+  if (!eligible.length){ toast("Некому крутить: остался только прошлый победитель. Добавьте участников или уберите его из списка.", "err"); return; }
+
+  ensureAudio();
+  spinning = true;
+  els.spinBtn.disabled = true;
+  els.rerollBtn.disabled = true;
+  els.spinBtn.textContent = "🎡 КРУТИТСЯ…";
+
+  const winner = eligible[Math.floor(Math.random() * eligible.length)];
+  const seg = Math.PI * 2 / participants.length; // колесо рисуется по всем участникам
+  const winningIndex = participants.indexOf(winner);
+  const pointerAngle = -Math.PI / 2;
+  const TWO_PI = Math.PI * 2;
+  const desiredMod = (((pointerAngle - (winningIndex + 0.5) * seg) % TWO_PI) + TWO_PI) % TWO_PI;
+  const currentMod = ((wheelRotation % TWO_PI) + TWO_PI) % TWO_PI;
+  let deltaMod = desiredMod - currentMod;
+  if (deltaMod < 0) deltaMod += TWO_PI;
+  const jitter = (Math.random() - 0.5) * seg * 0.55;
+  const turns = (5 + Math.floor(Math.random() * 3)) * TWO_PI;
+  const delta = deltaMod + jitter + turns;
+  const duration = Math.max(1, parseInt(els.spinDur.value, 10) || 7) * 1000;
+  const startRot = wheelRotation;
+  const startTime = performance.now();
+  let prevSegIdx = Math.floor(startRot / seg);
+
+  function frame(now){
+    const t = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - t, 4); // easeOutQuart — долгое замедление в конце
+    wheelRotation = startRot + delta * eased;
+    const segIdx = Math.floor(wheelRotation / seg);
+    if (segIdx !== prevSegIdx){ prevSegIdx = segIdx; tickSound(); }
+    drawWheel();
+    if (t < 1) requestAnimationFrame(frame);
+    else finishSpin(winner);
+  }
+  requestAnimationFrame(frame);
+}
+
+function finishSpin(winner){
+  spinning = false;
+  els.spinBtn.disabled = false;
+  els.rerollBtn.disabled = false;
+  els.spinBtn.textContent = "🎡 КРУТИТЬ КОЛЕСО";
+  drawWheel();
+
+  pendingWinner = winner;
+  lastWinner = { login: winner.login, display: winner.display, color: winner.color, time: Date.now() };
+  history.push({ login: winner.login, display: winner.display, color: winner.color, time: lastWinner.time, status: "win" });
+  saveAll();
+  refreshAll();
+  winSound();
+  launchConfetti();
+
+  els.winnerNick.textContent = winner.display || winner.login;
+  els.winnerMeta.textContent = "из " + participants.length + " участников • " + fmtTime(lastWinner.time);
+  els.winnerModal.hidden = false;
+  addSystemMessage("🏆 Победитель: " + (winner.display || winner.login) + "!");
+}
+
+function markPendingRerolled(){
+  if (!pendingWinner) return;
+  for (let i = history.length - 1; i >= 0; i--){
+    if (history[i].login === pendingWinner.login && history[i].status === "win"){ history[i].status = "rerolled"; break; }
+  }
+}
+function doRerollFromModal(removeWinner){
+  const prev = pendingWinner;
+  markPendingRerolled();
+  els.winnerModal.hidden = true;
+  pendingWinner = null;
+  saveAll(); refreshAll();
+  if (removeWinner && prev){
+    removeParticipant(prev.login, false);
+    toast("Победитель убран из участников. Реролл…");
+  } else {
+    toast("Реролл! Крутим без прошлого победителя…");
+  }
+  setTimeout(() => spin(removeWinner ? [] : [prev ? prev.login : null].filter(Boolean)), 350);
+}
+
+/* ---------------- Confetti ---------------- */
+function launchConfetti(){
+  const cvs = els.confettiCanvas, ctx = cvs.getContext("2d");
+  cvs.hidden = false;
+  cvs.width = window.innerWidth; cvs.height = window.innerHeight;
+  const colors = PALETTE.concat(["#ffffff"]);
+  const parts = [];
+  for (let i = 0; i < 160; i++){
+    parts.push({
+      x: Math.random() * cvs.width,
+      y: -20 - Math.random() * cvs.height * 0.35,
+      w: 6 + Math.random() * 8, h: 9 + Math.random() * 10,
+      vy: 2.2 + Math.random() * 3.4, vx: -1.4 + Math.random() * 2.8,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+  const started = performance.now();
+  function frame(now){
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    let alive = false;
+    parts.forEach(p => {
+      p.y += p.vy; p.x += p.vx + Math.sin((now + p.y) / 280) * 0.7; p.rot += p.vr;
+      if (p.y < cvs.height + 30) alive = true;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    });
+    if (alive && now - started < 4200) requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, cvs.width, cvs.height); cvs.hidden = true; }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- Twitch IRC (WebSocket, анонимное чтение чата) ---------------- */
+let ws = null, intentionalClose = false, welcomed = false, reconnectAttempts = 0, reconnectTimer = null;
+
+function setConnState(state, text){
+  els.connStatus.classList.remove("on", "connecting", "error");
+  if (state === "on") els.connStatus.classList.add("on");
+  if (state === "connecting") els.connStatus.classList.add("connecting");
+  if (state === "error") els.connStatus.classList.add("error");
+  els.connText.textContent = text;
+}
+function unescapeTag(v){
+  return String(v || "").replace(/\\s/g, " ").replace(/\\:/g, ";").replace(/\\r/g, "\r").replace(/\\n/g, "\n").replace(/\\\\/g, "\\");
+}
+function parseTags(s){
+  const tags = {};
+  s.split(";").forEach(part => {
+    const i = part.indexOf("=");
+    if (i >= 0) tags[part.slice(0, i)] = part.slice(i + 1);
+    else if (part) tags[part] = "true";
+  });
+  return tags;
+}
+function handleIRCLine(line){
+  if (!line) return;
+  if (line.startsWith("PING")){ try{ ws && ws.send("PONG :tmi.twitch.tv\r\n"); }catch(e){} return; }
+
+  let tags = {}, rest = line;
+  if (rest.startsWith("@")){
+    const sp = rest.indexOf(" ");
+    if (sp < 0) return;
+    tags = parseTags(rest.slice(1, sp));
+    rest = rest.slice(sp + 1);
+  }
+  let prefix = "";
+  if (rest.startsWith(":")){
+    const sp = rest.indexOf(" ");
+    if (sp < 0) return;
+    prefix = rest.slice(1, sp);
+    rest = rest.slice(sp + 1);
+  }
+  let trailing = "";
+  const colIdx = rest.indexOf(" :");
+  if (colIdx >= 0){ trailing = rest.slice(colIdx + 2); rest = rest.slice(0, colIdx); }
+  const parts = rest.trim().split(/\s+/);
+  const command = parts[0] || "";
+
+  if (command === "001"){
+    welcomed = true;
+    reconnectAttempts = 0;
+    setConnState("on", "Чат подключён • слушаем #" + CHANNEL);
+    els.connHint.textContent = "Слушаем чат #" + CHANNEL + " прямо сейчас. Слово «" + (keywords[0] || "") + "» добавляет зрителя на колесо.";
+    addSystemMessage("✅ Подключено к чату twitch.tv/" + CHANNEL + ". Напишите " + (keywords[0] || "!нож") + " для участия!");
+    return;
+  }
+  if (command === "PRIVMSG"){
+    const login = (prefix.split("!")[0] || "").toLowerCase();
+    const badges = tags.badges || "";
+    processChatMessage({
+      login,
+      display: unescapeTag(tags["display-name"] || login),
+      color: tags.color || "",
+      text: trailing,
+      mod: tags.mod === "1" || /(^|,)moderator\//.test(badges),
+      subscriber: /(^|,)subscriber\//.test(badges),
+      broadcaster: /(^|,)broadcaster\//.test(badges),
+      time: Date.now()
+    });
+    return;
+  }
+  if (command === "USERNOTICE"){
+    const msgId = tags["msg-id"] || "";
+    if (msgId === "raid"){
+      addSystemMessage("🚨 Рейд от " + unescapeTag(tags["display-name"] || tags.login || "?") + "! Добро пожаловать, зрители!");
+    }
+    return;
+  }
+  if (command === "RECONNECT"){ try{ ws && ws.close(); }catch(e){} }
+}
+function connectChat(){
+  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+  clearTimeout(reconnectTimer);
+  intentionalClose = false;
+  welcomed = false;
+  setConnState("connecting", "Подключение к чату " + CHANNEL + "…");
+  els.connectBtn.disabled = true;
+  els.disconnectBtn.disabled = false;
+
+  const nick = "justinfan" + Math.floor(10000 + Math.random() * 90000);
+  try{
+    ws = new WebSocket("wss://irc-ws.chat.twitch.tv:443");
+  }catch(e){
+    ws = null;
+    scheduleReconnect();
+    return;
+  }
+  ws.onopen = () => {
+    try{
+      ws.send("CAP REQ :twitch.tv/tags twitch.tv/commands\r\n");
+      ws.send("PASS SCHMOOPIIE\r\n");
+      ws.send("NICK " + nick + "\r\n");
+      ws.send("JOIN #" + CHANNEL + "\r\n");
+    }catch(e){ /* соединение само обработает onclose */ }
+  };
+  ws.onmessage = ev => {
+    String(ev.data).split(/\r?\n/).forEach(l => handleIRCLine(l));
+  };
+  ws.onerror = () => { /* детали покажет onclose */ };
+  ws.onclose = () => {
+    ws = null;
+    els.connectBtn.disabled = false;
+    els.disconnectBtn.disabled = true;
+    if (intentionalClose){
+      setConnState("", "Чат отключён");
+      els.connHint.textContent = "Браузер подключится к чату Twitch и будет ловить слово участия в реальном времени.";
+    } else {
+      setConnState("error", welcomed ? "Соединение с чатом потеряно" : "Не удалось подключиться к чату");
+      scheduleReconnect();
+    }
+  };
+}
+function scheduleReconnect(){
+  if (intentionalClose) return;
+  reconnectAttempts++;
+  if (reconnectAttempts > 5){
+    setConnState("error", "Чат недоступен — включите демо-чат");
+    els.connHint.textContent = "Twitch не принял подключение из браузера. Проверьте интернет/VPN, либо используйте демо-чат и ручное добавление — колесо работает и без IRC.";
+    addSystemMessage("⚠️ Не удалось подключиться к чату автоматически. Можно включить демо-чат ниже или добавить участников вручную.");
+    reconnectAttempts = 0;
+    return;
+  }
+  const delay = Math.min(3000 * reconnectAttempts, 12000);
+  setConnState("connecting", "Переподключение через " + Math.round(delay / 1000) + " сек…");
+  reconnectTimer = setTimeout(connectChat, delay);
+}
+function disconnectChat(){
+  intentionalClose = true;
+  clearTimeout(reconnectTimer);
+  reconnectAttempts = 0;
+  if (ws){ try{ ws.send("PART #" + CHANNEL + "\r\n"); ws.close(); }catch(e){ try{ ws.close(); }catch(_){} } ws = null; }
+  els.connectBtn.disabled = false;
+  els.disconnectBtn.disabled = true;
+  setConnState("", "Чат отключён");
+}
+
+/* ---------------- Demo chat ---------------- */
+let demoTimer = null;
+function randomPersona(){
+  return DEMO_PERSONAS[Math.floor(Math.random() * DEMO_PERSONAS.length)];
+}
+function demoMessage(persona, withKeyword){
+  const kw = keywords[0] || "!нож";
+  let text;
+  if (withKeyword){
+    const variants = [kw, kw + " 🔥", "я с вами: " + kw, "готово " + kw + "!", kw.toUpperCase()];
+    text = variants[Math.floor(Math.random() * variants.length)];
+  } else {
+    text = DEMO_PHRASES[Math.floor(Math.random() * DEMO_PHRASES.length)];
+  }
+  processChatMessage({
+    login: persona[1],
+    display: persona[0],
+    color: "",
+    text,
+    mod: persona[1] === "goshatv",
+    subscriber: Math.random() < 0.3,
+    broadcaster: false,
+    time: Date.now()
+  });
+}
+function demoStep(){
+  demoMessage(randomPersona(), Math.random() < 0.42);
+}
+function scheduleDemo(){
+  clearTimeout(demoTimer);
+  if (!els.demoToggle.checked) return;
+  demoTimer = setTimeout(() => { demoStep(); scheduleDemo(); }, 900 + Math.random() * 1800);
+}
+function stopDemo(){
+  clearTimeout(demoTimer);
+  els.demoToggle.checked = false;
+  els.demoControls.hidden = true;
+}
+
+/* ---------------- Login / logout ---------------- */
+function isAuthed(){ try{ return sessionStorage.getItem("msp69_auth") === "1"; }catch(e){ return false; } }
+function showApp(){
+  els.loginScreen.hidden = true;
+  els.app.hidden = false;
+  refreshAll();
+}
+function showLogin(){
+  els.app.hidden = true;
+  els.loginScreen.hidden = false;
+  els.pwdInput.value = "";
+  setTimeout(() => els.pwdInput.focus(), 50);
+}
+els.loginForm.addEventListener("submit", e => {
+  e.preventDefault();
+  if (els.pwdInput.value === ACCESS_PASSWORD){
+    try{ sessionStorage.setItem("msp69_auth", "1"); }catch(err){}
+    els.loginError.hidden = true;
+    showApp();
+    toast("Добро пожаловать! Панель разблокирована 🎡", "ok");
+  } else {
+    els.loginError.hidden = false;
+    els.loginCard.classList.remove("shake");
+    void els.loginCard.offsetWidth;
+    els.loginCard.classList.add("shake");
+  }
+});
+els.logoutBtn.addEventListener("click", () => {
+  disconnectChat();
+  stopDemo();
+  try{ sessionStorage.removeItem("msp69_auth"); }catch(e){}
+  showLogin();
+  toast("Вы вышли из панели. Чат больше не слушается.");
+});
+
+/* ---------------- Events: connection & tabs ---------------- */
+els.connectBtn.addEventListener("click", () => { reconnectAttempts = 0; connectChat(); ensureAudio(); });
+els.disconnectBtn.addEventListener("click", disconnectChat);
+els.scrollLockBtn.addEventListener("click", () => {
+  autoscroll = !autoscroll;
+  els.scrollLockBtn.classList.toggle("active-toggle", autoscroll);
+  if (autoscroll) els.chatFeed.scrollTop = els.chatFeed.scrollHeight;
+});
+els.clearChatBtn.addEventListener("click", () => {
+  els.chatFeed.textContent = "";
+  addSystemMessage("Лента чата очищена.");
+});
+els.tabFeedBtn.addEventListener("click", () => {
+  els.tabFeedBtn.classList.add("active");
+  els.tabEmbedBtn.classList.remove("active");
+  els.chatFeed.hidden = false;
+  els.embedWrap.hidden = true;
+});
+els.tabEmbedBtn.addEventListener("click", () => {
+  els.tabEmbedBtn.classList.add("active");
+  els.tabFeedBtn.classList.remove("active");
+  els.chatFeed.hidden = true;
+  els.embedWrap.hidden = false;
+  if (!els.twitchEmbed.src){
+    const parent = location.hostname || "localhost";
+    els.twitchEmbed.src = "https://www.twitch.tv/embed/" + CHANNEL + "/chat?parent=" + encodeURIComponent(parent) + "&darkpopout";
+  }
+  try{ els.twitchEmbed.contentWindow.focus(); }catch(e){}
+});
+
+/* ---------------- Events: demo ---------------- */
+els.demoToggle.addEventListener("change", () => {
+  els.demoControls.hidden = !els.demoToggle.checked;
+  if (els.demoToggle.checked){
+    ensureAudio();
+    addSystemMessage("🧪 Демо-чат включён: зрители — подставные, подключение к Twitch не нужно.");
+    demoStep();
+    scheduleDemo();
+  } else {
+    clearTimeout(demoTimer);
+    addSystemMessage("🧪 Демо-чат выключен.");
+  }
+});
+els.demoJoinBtn.addEventListener("click", () => {
+  ensureAudio();
+  const free = DEMO_PERSONAS.filter(p => !findParticipant(p[1]));
+  demoMessage(free.length ? free[Math.floor(Math.random() * free.length)] : randomPersona(), true);
+});
+els.demoFillBtn.addEventListener("click", () => {
+  ensureAudio();
+  const shuffled = [...DEMO_PERSONAS].sort(() => Math.random() - 0.5);
+  const fresh = shuffled.filter(p => !findParticipant(p[1])).slice(0, 8);
+  const targets = fresh.length ? fresh : shuffled.slice(0, 8);
+  targets.forEach((p, i) => setTimeout(() => demoMessage(p, true), i * 160));
+  if (!targets.length) toast("Некого добавлять в демо.");
+});
+function sendSimulated(){
+  const nick = els.simNick.value.trim() || "Гость";
+  const text = els.simMsg.value.trim();
+  if (!text){ toast("Напишите сообщение для демо-ленты.", "err"); return; }
+  processChatMessage({
+    login: normalizeLogin(nick) || "guest",
+    display: nick,
+    color: "",
+    text,
+    mod: false, subscriber: false, broadcaster: false,
+    time: Date.now()
+  });
+  els.simMsg.value = "";
+  els.simMsg.focus();
+}
+els.simSendBtn.addEventListener("click", sendSimulated);
+els.simMsg.addEventListener("keydown", e => { if (e.key === "Enter") sendSimulated(); });
+
+/* ---------------- Events: wheel ---------------- */
+els.spinBtn.addEventListener("click", () => spin([]));
+els.rerollBtn.addEventListener("click", () => {
+  if (!lastWinner || !findParticipant(lastWinner.login)){
+    spin([]);
+    return;
+  }
+  // предыдущую победу помечаем рероллом
+  for (let i = history.length - 1; i >= 0; i--){
+    if (history[i].login === lastWinner.login && history[i].status === "win"){ history[i].status = "rerolled"; break; }
+  }
+  saveAll(); refreshAll();
+  const exclude = els.excludePrevToggle.checked ? [lastWinner.login] : [];
+  toast(exclude.length ? "Реролл! Прошлый победитель исключён из этого вращения." : "Реролл! Крутим ещё раз со всеми.");
+  setTimeout(() => spin(exclude), 250);
+});
+els.removeWinnerBtn.addEventListener("click", () => {
+  if (!lastWinner){ toast("Победителя ещё нет."); return; }
+  if (!findParticipant(lastWinner.login)){ toast("Победитель уже не в списке участников."); return; }
+  removeParticipant(lastWinner.login, false);
+  toast((lastWinner.display || lastWinner.login) + " убран из участников.", "ok");
+});
+els.spinDur.addEventListener("input", () => {
+  els.durVal.textContent = els.spinDur.value + " сек";
+  saveAll();
+});
+els.soundToggle.addEventListener("change", saveAll);
+els.excludePrevToggle.addEventListener("change", saveAll);
+
+document.addEventListener("keydown", e => {
+  if (els.app.hidden || !els.winnerModal.hidden) return;
+  const tag = (document.activeElement && document.activeElement.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.code === "Space"){ e.preventDefault(); spin([]); }
+});
+
+/* ---------------- Events: winner modal ---------------- */
+els.acceptWinnerBtn.addEventListener("click", () => {
+  els.winnerModal.hidden = true;
+  pendingWinner = null;
+  toast("Победитель принят: " + (lastWinner ? (lastWinner.display || lastWinner.login) : ""), "ok");
+});
+els.modalRerollBtn.addEventListener("click", () => doRerollFromModal(false));
+els.modalRemoveRerollBtn.addEventListener("click", () => doRerollFromModal(true));
+
+/* ---------------- Events: participants & keywords ---------------- */
+els.togglePoolBtn.addEventListener("click", () => {
+  poolOpen = !poolOpen;
+  saveAll();
+  updatePoolUI();
+  toast(poolOpen ? "Набор участников открыт. Слово «" + (keywords[0] || "") + "» снова работает." : "Набор закрыт. Новые зрители по слову не добавляются.",
+        poolOpen ? "ok" : "");
+  addSystemMessage(poolOpen ? "🟢 Набор в розыгрыш открыт!" : "🔴 Набор в розыгрыш закрыт.");
+});
+
+function applyKeyword(fromEnter){
+  const raw = els.keywordInput.value.trim();
+  if (!raw){ toast("Введите слово для участия, например !нож", "err"); return; }
+  const next = raw.split(",").map(s => s.trim()).filter(Boolean);
+  if (!next.length){ toast("Введите слово для участия, например !нож", "err"); return; }
+  keywords = next;
+  els.keywordInput.value = keywords.join(", ");
+  saveAll();
+  updateStats();
+  drawWheel();
+  // пересканировать уже виденные сообщения — вдруг зрители писали новое слово раньше
+  let added = 0;
+  if (poolOpen){
+    storedMessages.forEach(m => {
+      if (!findParticipant(m.login) && keywordMatch(m.text)){
+        addParticipant(m.display, m.login, validColorTags(m.color), m.time, 1);
+        added++;
+      }
+    });
+  }
+  if (added){ saveAll(); refreshAll(); }
+  toast(added ? "Слово применено. По уже написанным сообщениям добавлено участников: " + added : "Слово для участия теперь: " + keywords.join(", "), "ok");
+  if (!fromEnter) els.keywordInput.blur();
+}
+els.applyKeywordBtn.addEventListener("click", () => applyKeyword(false));
+els.keywordInput.addEventListener("keydown", e => { if (e.key === "Enter") applyKeyword(true); });
+
+function manualAdd(){
+  const raw = els.manualNick.value.trim();
+  if (!raw){ toast("Введите ник участника.", "err"); els.manualNick.focus(); return; }
+  const login = normalizeLogin(raw);
+  if (findParticipant(login)){ toast("«" + raw + "» уже в списке участников.", "err"); return; }
+  addParticipant(raw.replace(/^@/, ""), login, "", Date.now(), 0);
+  els.manualNick.value = "";
+  saveAll();
+  refreshAll();
+  addSystemMessage("👋 " + raw.replace(/^@/, "") + " добавлен вручную.");
+  toast(raw.replace(/^@/, "") + " добавлен на колесо.", "ok");
+  els.manualNick.focus();
+}
+els.manualAddBtn.addEventListener("click", manualAdd);
+els.manualNick.addEventListener("keydown", e => { if (e.key === "Enter") manualAdd(); });
+
+els.clearParticipantsBtn.addEventListener("click", () => {
+  if (!participants.length){ toast("Список участников и так пустой."); return; }
+  if (!confirm("Убрать всех участников из списка? История победителей сохранится.")) return;
+  participants = [];
+  saveAll();
+  refreshAll();
+  toast("Список участников очищен.", "ok");
+});
+els.copyListBtn.addEventListener("click", async () => {
+  if (!participants.length){ toast("Список пустой — нечего копировать.", "err"); return; }
+  const text = participants.map(p => p.display || p.login).join("\n");
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("Ники участников скопированы (" + participants.length + ").", "ok");
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Ники участников скопированы.", "ok"); }catch(_){ toast("Не удалось скопировать автоматически.", "err"); }
+    ta.remove();
+  }
+});
+els.downloadListBtn.addEventListener("click", () => {
+  if (!participants.length){ toast("Список пустой — нечего скачивать.", "err"); return; }
+  const lines = [
+    "Розыгрыш Twitch — канал " + CHANNEL,
+    "Слово участия: " + keywords.join(", "),
+    "Дата: " + new Date().toLocaleString("ru-RU"),
+    "Участников: " + participants.length,
+    "",
+    ...participants.map((p, i) => (i + 1) + ". " + (p.display || p.login) + " (@" + p.login + ")")
+  ];
+  const blob = new Blob([lines.join("\n")], {type: "text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "msp69-uchastniki.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Список участников скачан.", "ok");
+});
+els.clearHistoryBtn.addEventListener("click", () => {
+  if (!history.length){ toast("История и так пустая."); return; }
+  if (!confirm("Очистить историю победителей?")) return;
+  history = [];
+  lastWinner = null;
+  saveAll();
+  refreshAll();
+  toast("История победителей очищена.", "ok");
+});
+els.newGiveawayBtn.addEventListener("click", () => {
+  if (spinning){ toast("Дождитесь конца вращения.", "err"); return; }
+  if (!confirm("Начать новый розыгрыш? Участники и история победителей будут очищены.")) return;
+  participants = [];
+  history = [];
+  lastWinner = null;
+  pendingWinner = null;
+  totalMessages = 0;
+  wheelRotation = -Math.PI / 2;
+  saveAll();
+  refreshAll();
+  addSystemMessage("🎡 Новый розыгрыш начался! Напишите " + (keywords[0] || "!нож") + " для участия.");
+  toast("Новый розыгрыш! Список пуст — ждём участников в чате.", "ok");
+});
+
+/* ---------------- Init ---------------- */
+loadAll();
+els.keywordInput.value = keywords.join(", ");
+els.durVal.textContent = els.spinDur.value + " сек";
+refreshAll();
+addSystemMessage("Панель розыгрыша готова. Нажмите «Слушать чат msp69» или включите демо-чат ниже.");
+if (isAuthed()) showApp(); else showLogin();
+</script>
+</body>
+</html>
