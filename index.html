@@ -143,6 +143,8 @@
   .chat-msg:hover{background:rgba(255,255,255,.04)}
   .chat-msg.joined{border-left-color:var(--green); background:rgba(46,230,168,.07)}
   .chat-msg.blocked{border-left-color:var(--amber)}
+  .chat-msg.winner-msg{border-left-color:var(--amber); background:rgba(255,176,32,.13)}
+  .mini-badge.win{background:var(--amber); color:#0c0c16}
   .chat-msg.system{color:var(--muted); font-style:italic}
   .chat-msg .time{color:#5d5d75; font-size:11px; margin-right:6px; font-variant-numeric:tabular-nums}
   .chat-msg .uname{font-weight:800; margin-right:2px}
@@ -180,6 +182,17 @@
   }
   .last-winner .lw-name{font-size:19px; font-weight:900}
   .last-winner .lw-meta{color:var(--muted); font-size:12.5px}
+  .winner-msgs{border:1px solid rgba(255,176,32,.45); background:rgba(255,176,32,.06); border-radius:12px; padding:12px 14px; text-align:left}
+  .wm-head{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px}
+  .wm-head h3{margin:0; font-size:14.5px}
+  .wm-list{display:flex; flex-direction:column; gap:5px; max-height:190px; overflow-y:auto}
+  .wm-row{background:#0f0f1c; border:1px solid var(--border); border-left:3px solid var(--amber); border-radius:9px; padding:7px 10px; font-size:14px; word-break:break-word}
+  .wm-row .wm-time{color:#8a8aa0; font-size:11.5px; margin-right:7px; font-variant-numeric:tabular-nums}
+  .wm-empty{color:var(--muted); font-size:13.5px; line-height:1.5; padding:6px 2px}
+  .wm-hint{margin:8px 0 0}
+  .modal-msgs{text-align:left; margin:4px 0 20px}
+  .modal-msgs h3{margin:0 0 8px; font-size:14px; letter-spacing:0; text-transform:none; color:var(--text)}
+  .modal-wm{max-height:150px}
   .settings{text-align:left; margin-top:16px; border-top:1px solid var(--border); padding-top:6px}
   .settings label.rng{display:block; font-size:13.5px; font-weight:700; color:var(--muted); margin:12px 0 4px}
   .settings input[type=range]{width:100%; accent-color:var(--purple)}
@@ -375,6 +388,14 @@
             <div class="lw-meta">Наберите участников в чате и нажмите «Крутить колесо».</div>
           </div>
         </div>
+        <div class="winner-msgs" id="winnerMsgsPanel">
+          <div class="wm-head">
+            <h3>💬 Сообщения победителя после победы</h3>
+            <button class="btn ghost small" id="copyWinnerMsgsBtn" title="Скопировать сообщения победителя, написанные после выигрыша">📋 Копировать</button>
+          </div>
+          <div id="winnerMsgsList" class="wm-list"></div>
+          <p class="muted wm-hint" id="winnerMsgsHint">Когда колесо остановится на победителе, здесь в реальном времени появятся его сообщения из чата — например, Discord, чтобы можно было с ним связаться.</p>
+        </div>
       </div>
 
       <div class="settings">
@@ -393,6 +414,7 @@
           <li>Скажите зрителям написать в чат слово <b id="howtoKeyword">!нож</b>. Они автоматически появятся в списке «Участники» и на колесе.</li>
           <li>Нажмите <b>«Крутить колесо»</b>. У кого стрелка остановится — тот и выиграл.</li>
           <li>Победитель не в сети или AFK? Нажмите <b>«Реролл»</b> — колесо крутится снова без него. Можно также убрать его из списка кнопкой рядом.</li>
+          <li>Когда победитель напишет в чат уже <b>после выигрыша</b> (например, свой Discord), его сообщения подсветятся золотым в ленте и появятся в блоке «Сообщения победителя» под колесом — чтобы было видно, как с ним связаться. Кнопка «Копировать» рядом копирует их текстом.</li>
           <li>Когда розыгрыш окончен — <b>«Новый розыгрыш»</b> в колонке участников сбросит всё для следующего приза.</li>
         </ol>
       </details>
@@ -453,6 +475,10 @@
     <p>Победитель розыгрыша</p>
     <h2 id="winnerNick">—</h2>
     <div class="meta" id="winnerMeta"></div>
+    <div class="modal-msgs">
+      <h3>💬 Победитель в чате</h3>
+      <div id="modalWinnerMsgsList" class="wm-list modal-wm"></div>
+    </div>
     <div class="modal-actions">
       <button class="btn primary" id="acceptWinnerBtn">✅ Принять победителя</button>
       <button class="btn accent" id="modalRerollBtn">↻ Реролл — крутить ещё раз без него</button>
@@ -516,6 +542,7 @@ const els = {};
  "manualNick","manualAddBtn","participantsList","partCountBadge","copyListBtn","downloadListBtn",
  "clearParticipantsBtn","winnersList","clearHistoryBtn","newGiveawayBtn",
  "winnerModal","winnerNick","winnerMeta","acceptWinnerBtn","modalRerollBtn","modalRemoveRerollBtn",
+ "winnerMsgsList","winnerMsgsHint","copyWinnerMsgsBtn","modalWinnerMsgsList",
  "confettiCanvas","toasts"].forEach(id => els[id] = $(id));
 
 /* ---------------- Helpers ---------------- */
@@ -728,12 +755,66 @@ function renderLastWinner(){
   left.append(n, m);
   card.appendChild(left);
 }
+function renderWinnerMessagesInto(container, emptyText){
+  if (!container) return;
+  container.textContent = "";
+  const msgs = (lastWinner && Array.isArray(lastWinner.messages)) ? lastWinner.messages : [];
+  if (!msgs.length){
+    if (emptyText){
+      const d = document.createElement("div");
+      d.className = "wm-empty";
+      d.textContent = emptyText;
+      container.appendChild(d);
+    }
+    return;
+  }
+  msgs.forEach(m => {
+    const row = document.createElement("div");
+    row.className = "wm-row";
+    const t = document.createElement("span");
+    t.className = "wm-time";
+    t.textContent = fmtTime(m.time);
+    const body = document.createElement("span");
+    body.textContent = m.text;
+    row.append(t, body);
+    container.appendChild(row);
+  });
+  container.scrollTop = container.scrollHeight;
+}
+function updateWinnerChatHighlight(){
+  const wl = lastWinner ? lastWinner.login : null;
+  document.querySelectorAll(".chat-msg[data-login]").forEach(row => {
+    const isWin = !!wl && row.dataset.login === wl;
+    row.classList.toggle("winner-msg", isWin);
+    let badge = row.querySelector(".winner-chat-badge");
+    if (isWin && !badge){
+      badge = document.createElement("span");
+      badge.className = "mini-badge win winner-chat-badge";
+      badge.textContent = "🏆 победитель";
+      badge.style.marginLeft = "7px";
+      row.appendChild(badge);
+    } else if (!isWin && badge){
+      badge.remove();
+    }
+  });
+}
+function renderWinnerMessages(){
+  if (!els.winnerMsgsList) return;
+  const name = lastWinner ? (lastWinner.display || lastWinner.login) : null;
+  renderWinnerMessagesInto(els.winnerMsgsList,
+    lastWinner ? "🏆 " + name + " ещё не написал после победы. Как только он напишет в чат (например, свой Discord), сообщения появятся здесь." : "Пока нет победителя.");
+  renderWinnerMessagesInto(els.modalWinnerMsgsList,
+    lastWinner ? "Победитель ещё не написал в чат после победы — ждём его сообщение." : "");
+  if (els.winnerMsgsHint) els.winnerMsgsHint.hidden = !!lastWinner;
+  updateWinnerChatHighlight();
+}
 function refreshAll(){
   updateStats();
   updatePoolUI();
   renderParticipants();
   renderHistory();
   renderLastWinner();
+  renderWinnerMessages();
   drawWheel();
 }
 
@@ -785,8 +866,11 @@ function appendChatRow(row){
 }
 function renderChatMessage(msg, flags){
   const row = document.createElement("div");
+  const isWinnerMsg = !!(lastWinner && msg.login === lastWinner.login);
+  row.dataset.login = msg.login;
   row.className = "chat-msg" + (flags.matched && (flags.joinedNow || flags.wasParticipant) ? " joined" : "") +
-    (flags.matched && !flags.joinedNow && !flags.wasParticipant && !poolOpen ? " blocked" : "");
+    (flags.matched && !flags.joinedNow && !flags.wasParticipant && !poolOpen ? " blocked" : "") +
+    (isWinnerMsg ? " winner-msg" : "");
 
   const t = document.createElement("span");
   t.className = "time"; t.textContent = fmtTime(msg.time);
@@ -813,6 +897,12 @@ function renderChatMessage(msg, flags){
   text.textContent = ": " + msg.text;
   row.appendChild(text);
 
+  if (isWinnerMsg){
+    const b = document.createElement("span");
+    b.className = "mini-badge win winner-chat-badge"; b.textContent = "🏆 победитель";
+    b.style.marginLeft = "7px";
+    row.appendChild(b);
+  }
   if (flags.joinedNow){
     const b = document.createElement("span");
     b.className = "mini-badge join"; b.textContent = "участник ✓";
@@ -856,6 +946,17 @@ function processChatMessage(msg){
 
   renderChatMessage(msg, { matched, joinedNow, wasParticipant: !!existing });
   updateStats();
+
+  // Победитель пишет уже после выигрыша (например, Discord для связи) — сразу показываем
+  if (lastWinner && msg.login === lastWinner.login){
+    if (!Array.isArray(lastWinner.messages)) lastWinner.messages = [];
+    const firstAfterWin = lastWinner.messages.length === 0;
+    lastWinner.messages.push({ text: msg.text, time: msg.time });
+    if (lastWinner.messages.length > 30) lastWinner.messages = lastWinner.messages.slice(-30);
+    saveAll();
+    renderWinnerMessages();
+    if (firstAfterWin) toast("🏆 Победитель " + (msg.display || msg.login) + " написал в чат! Сообщение — в блоке под колесом.");
+  }
 
   if (joinedNow){
     renderParticipants();
@@ -981,7 +1082,7 @@ function finishSpin(winner){
   drawWheel();
 
   pendingWinner = winner;
-  lastWinner = { login: winner.login, display: winner.display, color: winner.color, time: Date.now() };
+  lastWinner = { login: winner.login, display: winner.display, color: winner.color, time: Date.now(), messages: [] };
   history.push({ login: winner.login, display: winner.display, color: winner.color, time: lastWinner.time, status: "win" });
   saveAll();
   refreshAll();
@@ -1385,6 +1486,22 @@ els.acceptWinnerBtn.addEventListener("click", () => {
 });
 els.modalRerollBtn.addEventListener("click", () => doRerollFromModal(false));
 els.modalRemoveRerollBtn.addEventListener("click", () => doRerollFromModal(true));
+
+els.copyWinnerMsgsBtn.addEventListener("click", async () => {
+  const msgs = (lastWinner && Array.isArray(lastWinner.messages)) ? lastWinner.messages : [];
+  if (!msgs.length){ toast("У победителя пока нет сообщений после победы.", "err"); return; }
+  const text = "Победитель: " + (lastWinner.display || lastWinner.login) +
+    "\n" + msgs.map(m => "[" + fmtTime(m.time) + "] " + m.text).join("\n");
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("Сообщения победителя скопированы.", "ok");
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Сообщения победителя скопированы.", "ok"); }catch(_){ toast("Не удалось скопировать автоматически.", "err"); }
+    ta.remove();
+  }
+});
 
 /* ---------------- Events: participants & keywords ---------------- */
 els.togglePoolBtn.addEventListener("click", () => {
